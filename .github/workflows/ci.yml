@@ -61,6 +61,20 @@ jobs:
               -e "s|^GF_SECURITY_ADMIN_PASSWORD=.*|GF_SECURITY_ADMIN_PASSWORD=ci-not-a-real-password|" \
               .env.example > .env
 
+      # A registry that throttles the shared runner address refuses the pull,
+      # and that is not a broken stack. Retry it here so only a real failure
+      # reaches the steps below.
+      - name: Pull images
+        run: |
+          for attempt in 1 2 3; do
+            if docker compose pull --quiet; then
+              exit 0
+            fi
+            echo "pull attempt $attempt of 3 failed"
+            if [ "$attempt" -lt 3 ]; then sleep 30; fi
+          done
+          exit 1
+
       - name: Start the stack
         run: docker compose up -d
 
